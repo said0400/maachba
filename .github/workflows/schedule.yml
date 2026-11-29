@@ -1,53 +1,89 @@
-
-name: Temporary Make Setup Test
+name: Auto Post to Facebook via Make
 
 on:
+  schedule:
+    # Primary: 20:00 Morocco time. Since 20 September 2026 Morocco is
+    # permanently on UTC+0, so Morocco time = UTC. Minute 7 avoids
+    # GitHub's busiest moment (the start of the hour).
+    - cron: '7 20 * * *'
+
+    # Backup: 21:30 Morocco time (= 21:30 UTC).
+    - cron: '30 21 * * *'
+
+    # If Morocco ever changes its time zone again, update these two lines.
+
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: show what would be posted, send and save nothing'
+        type: boolean
+        default: false
+      force_post:
+        description: 'TEST ONLY: post even if a post was already confirmed today'
+        type: boolean
+        default: false
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: facebook-auto-post
+  cancel-in-progress: false
 
 jobs:
-  send-test-data:
+  send-post:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 20
 
     steps:
-      - name: Send setup data to Make
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Run posting system
         env:
           MAKE_WEBHOOK_URL: ${{ secrets.MAKE_WEBHOOK_URL }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_RUN_ID: ${{ github.run_id }}
+          MAKE_WEBHOOK_API_KEY: ${{ secrets.MAKE_WEBHOOK_API_KEY }}
+          POST_BRANCH: ${{ github.ref_name }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          FORCE_POST: ${{ inputs.force_post }}
+        run: python post_to_make.py
+
+      # Runs even when posting failed, so a pending post is never lost.
+      - name: Save posting state
+        if: always()
+        env:
+          BRANCH: ${{ github.ref_name }}
         run: |
-          python - <<'PY'
-          import os
-          import json
-          import requests
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          webhook = os.environ["MAKE_WEBHOOK_URL"]
+          git add state.json
 
-          payload = {
-              "request_id": "MAKE_SETUP_" + os.environ["GITHUB_RUN_ID"],
-              "image_url": "https://raw.githubusercontent.com/" + os.environ["GITHUB_REPOSITORY"] + "/main/images/1.jpg",
-              "caption": "رسالة اختبارية لتجهيز Make.com فقط. لا تعتمدها كمنشور يومي.",
-              "image_name": "1.jpg",
-              "mode": "setup_test",
-              "date": "setup_test",
-              "setup_test": True
-          }
+          if git diff --cached --quiet; then
+            echo "No state changes to commit."
+            exit 0
+          fi
 
-          print("Sending setup test payload to Make...")
+          git commit -m "Update Facebook posting state"
 
-          response = requests.post(
-              webhook,
-              json=payload,
-              timeout=40
-          )
+          for attempt in 1 2 3 4 5; do
+            if git pull --rebase origin "$BRANCH" && git push origin "HEAD:$BRANCH"; then
+              echo "State saved."
+              exit 0
+            fi
 
-          print("HTTP Status:", response.status_code)
-          print("Response:", response.text)
+            echo "Push failed (attempt $attempt). Retrying..."
+            git rebase --abort 2>/dev/null || true
+            sleep $((attempt * 5))
+          done
 
-          response.raise_for_status()
-
-          print("Test payload sent successfully.")
-          PY
+          echo "::error::Could not save state.json. The posting state was NOT saved."
+          exit 1
