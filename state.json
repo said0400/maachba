@@ -1,0 +1,14 @@
+{
+  "schema_version": 2,
+  "phase": "sequential",
+  "current_index": 0,
+  "shuffled_queue": [],
+  "known_images": null,
+  "last_posted": null,
+  "caption_queue": [],
+  "known_captions": null,
+  "last_caption": null,
+  "last_success_date": null,
+  "last_request_id": null,
+  "pending_post": null
+}
