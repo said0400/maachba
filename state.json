@@ -18,8 +18,8 @@
     "mode": "sequential",
     "created_date": "2026-11-29",
     "created_at": "2026-11-29T20:22:53.675155+00:00",
-    "attempts": 4,
-    "last_error": "Image URL is not reachable (HTTP 404). The repository must be public and the image must be pushed to the branch.",
+    "attempts": 8,
+    "last_error": "Make returned HTTP 500: Scenario failed to complete.",
     "commit_state": {
       "phase": "sequential",
       "current_index": 2,
@@ -75,6 +75,6 @@
       ],
       "last_caption": "خليك معانا، الجديد ديال الأعشاب غادي يعجبك! #معشبة_تيفاوين #عالم_النباتات #الأعشاب_الطبيعية"
     },
-    "last_attempt_at": "2026-11-29T20:26:14.082544+00:00"
+    "last_attempt_at": "2026-11-29T20:34:04.581560+00:00"
   }
 }
