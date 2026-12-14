@@ -50,7 +50,7 @@
     "mode": "sequential",
     "created_date": "2026-12-13",
     "created_at": "2026-12-13T20:01:12.870693+00:00",
-    "attempts": 4,
+    "attempts": 8,
     "last_error": "Make did not return a JSON confirmation: Accepted",
     "commit_state": {
       "phase": "sequential",
@@ -93,6 +93,6 @@
       ],
       "last_caption": "عجباتك المعلومة؟ تابعنا باش توصلك الجديد. #معشبة_تيفاوين #الأعشاب_الطبيعية #نباتات_طبيعية"
     },
-    "last_attempt_at": "2026-12-13T20:04:34.155717+00:00"
+    "last_attempt_at": "2026-12-14T20:04:33.698346+00:00"
   }
 }
